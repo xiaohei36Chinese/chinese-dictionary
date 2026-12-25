@@ -161,6 +161,66 @@
 
   /* ---------- main / cards ---------- */
   main{ max-width:var(--max-w); margin:0 auto; padding:18px 18px 40px; }
+  /* ---------- 書籍紹介（スライド一覧の先頭、固定表示しない） ---------- */
+  .book{
+    display:grid; grid-template-columns:70px minmax(0,1fr) auto; align-items:center;
+    column-gap:20px; padding:14px 22px 14px 18px; margin:0 0 16px;
+    background:var(--paper-card); border:1px solid var(--ink-18); border-radius:var(--radius);
+  }
+  .book[hidden]{ display:none; }
+  .book img{ width:100%; height:auto; display:block; box-shadow:1px 2px 4px rgba(32,35,31,.19); }
+  .book-edition{
+    display:flex; align-items:center; flex-wrap:wrap; gap:2px 10px;
+    font-size:12px; font-weight:600; color:var(--seal); line-height:1.55;
+  }
+  .book-edition span{ display:inline-flex; align-items:center; gap:5px; }
+  .book-edition small{
+    font-size:11px; font-weight:500; color:var(--ink-80);
+    border-left:1px solid var(--ink-18); padding-left:10px;
+  }
+  .book h2{ font-size:19px; line-height:1.42; margin:4px 0 6px; letter-spacing:.02em; text-wrap:balance; }
+  .book p{ margin:0; color:var(--ink-80); font-size:13.5px; line-height:1.65; }
+  .book a{
+    font-size:14px; display:inline-flex; align-items:center; justify-content:center; gap:10px;
+    min-height:44px; text-decoration:none; font-weight:700; color:var(--seal);
+    border-radius:4px; border:1px solid var(--seal); padding:8px 18px;
+  }
+  .book a:hover,.book-volumes button[aria-pressed="true"]{ color:#fff; background:var(--seal); }
+  .book-volumes:not([hidden]){
+    display:flex; gap:6px; overflow-x:auto; grid-column:1 / -1; margin:0 0 12px;
+  }
+  .book-volumes button{
+    flex:none; font:inherit; font-size:13px; cursor:pointer; padding:6px 14px; min-height:40px;
+    background:transparent; color:var(--seal); border:1px solid var(--seal); border-radius:4px;
+  }
+  .book-volumes button:focus-visible{ outline:2px solid var(--ink); outline-offset:-4px; }
+  @media(max-width:949px){
+    .book{ grid-template-columns:65px minmax(0,1fr); gap:9px 14px; padding:14px; margin-bottom:12px; }
+    .book-volumes:not([hidden]){ margin-bottom:0; }
+    .book img{ align-self:start; grid-row:span 2; }
+    .book h2{ font-size:16px; line-height:1.4; margin:4px 0; }
+    .book p{ font-size:13px; line-height:1.55; text-wrap:balance; }
+    .book a{ grid-column:2; justify-self:start; font-size:13px; padding:6px 14px; gap:8px; }
+    .book-detail{ display:none; }
+    .book-edition{ font-size:11.5px; gap:2px 7px; }
+    .book-edition small{ padding-left:7px; }
+  }
+  @media(max-width:490px){
+    .book{ gap:10px 12px; padding:12px; }
+    .book img{ align-self:center; grid-row:auto; }
+    .book h2,.book p{ white-space:pre-line; }
+    .book a{ grid-column:1 / -1; justify-self:stretch; }
+  }
+  @media(max-width:375px){
+    .book{ grid-template-columns:50px minmax(0,1fr); gap:10px; }
+    .book h2{ font-size:15px; letter-spacing:0; }
+    .book-edition small{ border:0; padding:0; }
+  }
+  @media(max-width:336px){
+    .book-edition small{ display:none; }
+    .book p{ white-space:normal; }
+  }
+
   .card-grid{ display:grid; grid-template-columns:1fr; gap:12px; }
   @media(min-width:560px){ .card-grid{ grid-template-columns:1fr 1fr; } }
   @media(min-width:860px){ .card-grid{ grid-template-columns:1fr 1fr 1fr; } }
@@ -532,6 +592,24 @@
 
   <!-- パネル：スライドで探す -->
   <div class="panel show" id="panelSlides">
+    <aside class="book" id="book" aria-label="Kindle書籍の紹介" hidden>
+      <div class="book-volumes" id="bookVolumes" role="group" aria-label="巻を選択" hidden></div>
+      <img id="bookCover" alt="" width="280" height="448">
+      <div aria-live="polite" aria-atomic="true">
+        <div class="book-edition">
+          <span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14"/></svg><span id="bookSeries"></span></span>
+          <small id="bookStories"></small>
+        </div>
+        <h2 id="bookTitle"></h2>
+        <p id="bookQuestion"></p>
+        <p id="bookDetail" class="book-detail"></p>
+      </div>
+      <a id="bookLink" target="_blank" rel="noopener noreferrer">
+        AmazonでKindle本を見る
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4 10 14M10 5H4v15h15v-6"/></svg>
+      </a>
+    </aside>
+
     <div class="card-grid" id="cardGrid"></div>
 
     <!-- 検索ゼロ件：リクエスト誘導 -->
@@ -643,6 +721,22 @@ const CSV_PATH = "videos.csv";
 // スライド画像が入っているフォルダ
 const SLIDES_DIR = "slides/";
 
+// ▼ Kindle書籍（動画のCSVとは別に管理）
+// 第2巻以降は { から }, までを末尾にコピーし、内容を書き換えてください。
+// 並びは第1巻から順に、最後の巻を最初に表示します。\n はスマホでの改行位置です。
+const BOOKS = [
+  {
+    volume: 1,
+    series: "小黑の中国語発見ノート①",
+    stories: "全16話",
+    title: "中国に赴任して、\n中国語がおもしろくなった。",
+    question: "「車で行くよ」運転する人も、\n乗せてもらう人も同じ言い方？",
+    detail: "中国で働きながら出会った、ことばの疑問を16の短い話にまとめました。",
+    cover: "books/vol01.jpg",
+    url: "https://www.amazon.co.jp/dp/B0HXMQJ333",
+  },
+];
+
 // ▼ YouTube再生リスト（「動画で学ぶ」タブに表示）
 //   追加・変更するときは、この配列に1行足す/直すだけ。
 //   char = カードに表示する漢字、name = リスト名、url = 再生リストのURL
@@ -688,6 +782,38 @@ const bannerReqBtn  = document.getElementById('bannerRequestBtn');
 const resultCount   = document.getElementById('resultCount');
 const searchInput   = document.getElementById('searchInput');
 const chips         = document.querySelectorAll('.chip');
+
+/* ---------- 書籍紹介 ---------- */
+const book = document.getElementById('book');
+const bookVolumes = document.getElementById('bookVolumes');
+
+function selectBook(item){
+  document.getElementById('bookCover').src = item.cover;
+  document.getElementById('bookSeries').textContent = item.series;
+  document.getElementById('bookStories').textContent = item.stories;
+  document.getElementById('bookTitle').textContent = item.title;
+  document.getElementById('bookQuestion').textContent = item.question;
+  document.getElementById('bookDetail').textContent = item.detail;
+  document.getElementById('bookLink').href = item.url;
+  Array.from(bookVolumes.children).forEach((button,i) => {
+    button.setAttribute('aria-pressed', String(BOOKS[i] === item));
+  });
+}
+
+function setupBooks(){
+  if(!BOOKS.length) return;
+  if(BOOKS.length > 1){
+    BOOKS.forEach(item => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = '第' + item.volume + '巻';
+      button.addEventListener('click', () => selectBook(item));
+      bookVolumes.appendChild(button);
+    });
+    bookVolumes.hidden = false;
+  }
+  selectBook(BOOKS[BOOKS.length - 1]);
+}
 
 /* ---------- リクエストリンク設定 ---------- */
 function setupRequestLinks(){
@@ -805,6 +931,7 @@ function matchesSearch(item, term){
 
 function render(){
   const term = searchTerm.trim();
+  book.hidden = !BOOKS.length || !VIDEO_DATA.length || term !== '';
   const filtered = sorted.filter(item =>
     (activeGenre === 'all' || item.genre === activeGenre) && matchesSearch(item, term)
   );
@@ -1098,6 +1225,7 @@ function startApp(){
   sorted = [...VIDEO_DATA];
   loadingBox.classList.remove('show');
   requestBanner.style.display = 'block';
+  setupBooks();
   setupRequestLinks();
   renderPlaylists();
   document.getElementById('tabSlidesCount').textContent = VIDEO_DATA.length;
